@@ -112,9 +112,28 @@ TEAM_GAME_STATS_CONTRACT = DataContract(
         "sacks_allowed",
         "scoring_margin",
         "yardage_margin",
+        "roster_return_rate",
+        "position_group_return_rate",
+        "primary_qb_continuity",
+        "current_season_qb_stability",
     ),
     unique_columns=("game_id", "team"),
     nullable_columns=frozenset({"points"}),
+)
+
+
+TEAM_CONTINUITY_CONTRACT = DataContract(
+    name="team_continuity",
+    required_columns=(
+        "season",
+        "week",
+        "team",
+        "roster_return_rate",
+        "position_group_return_rate",
+        "primary_qb_continuity",
+        "current_season_qb_stability",
+    ),
+    unique_columns=("season", "week", "team"),
 )
 
 
