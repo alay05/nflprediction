@@ -293,14 +293,17 @@ def _add_differentials(result: pd.DataFrame) -> pd.DataFrame:
         "game_id",
         "game_date",
     }
+    differentials: dict[str, pd.Series] = {}
     for home_col in [col for col in result.columns if col.startswith("home_")]:
         suffix = home_col.removeprefix("home_")
         if suffix in blocked_suffixes:
             continue
         away_col = f"away_{suffix}"
         if away_col in result.columns and pd.api.types.is_numeric_dtype(result[home_col]):
-            result[f"diff_{suffix}"] = result[home_col] - result[away_col]
-    return result
+            differentials[f"diff_{suffix}"] = result[home_col] - result[away_col]
+    if not differentials:
+        return result
+    return pd.concat([result, pd.DataFrame(differentials, index=result.index)], axis=1)
 
 
 def _base_output_columns(games: pd.DataFrame) -> list[str]:
