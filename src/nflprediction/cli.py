@@ -12,10 +12,12 @@ data_app = typer.Typer(help="Data snapshot and curated warehouse commands.")
 features_app = typer.Typer(help="Feature generation commands.")
 models_app = typer.Typer(help="Model training commands.")
 backtest_app = typer.Typer(help="Backtesting commands.")
+player_stats_app = typer.Typer(help="Player stat projection commands.")
 app.add_typer(data_app, name="data")
 app.add_typer(features_app, name="features")
 app.add_typer(models_app, name="models")
 app.add_typer(backtest_app, name="backtest")
+app.add_typer(player_stats_app, name="player-stats")
 
 
 def _parse_season_range(value: str) -> list[int]:
@@ -64,6 +66,16 @@ def build_features(
 
     output = build_training_games(project_paths(root), target=target)
     typer.echo(f"Wrote features: {output}")
+
+
+@features_app.command("build-player-receiving")
+def build_player_receiving_features(
+    root: Annotated[Path | None, typer.Option(help="Project root override")] = None,
+) -> None:
+    from nflprediction.features.player_receiving import build_player_receiving_games
+
+    output = build_player_receiving_games(project_paths(root))
+    typer.echo(f"Wrote player receiving features: {output}")
 
 
 @models_app.command("train")
@@ -118,6 +130,24 @@ def walk_forward_backtest(
         end_season=end_season,
     )
     typer.echo(f"Wrote backtest report: {report}")
+
+
+@player_stats_app.command("backtest-receiving")
+def backtest_player_receiving_stats(
+    model: Annotated[str, typer.Option(help="Model family: ridge or histgb")] = "ridge",
+    start_season: Annotated[int, typer.Option(help="First validation season")] = 2018,
+    end_season: Annotated[int, typer.Option(help="Last validation season")] = 2025,
+    root: Annotated[Path | None, typer.Option(help="Project root override")] = None,
+) -> None:
+    from nflprediction.evaluation.player_stats import run_receiving_stats_backtest
+
+    report = run_receiving_stats_backtest(
+        paths=project_paths(root),
+        model_name=model,
+        start_season=start_season,
+        end_season=end_season,
+    )
+    typer.echo(f"Wrote player stat report: {report}")
 
 
 if __name__ == "__main__":
