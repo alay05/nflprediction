@@ -11,9 +11,11 @@ app = typer.Typer(help="NFL prediction modeling CLI.")
 data_app = typer.Typer(help="Data snapshot and curated warehouse commands.")
 features_app = typer.Typer(help="Feature generation commands.")
 models_app = typer.Typer(help="Model training commands.")
+backtest_app = typer.Typer(help="Backtesting commands.")
 app.add_typer(data_app, name="data")
 app.add_typer(features_app, name="features")
 app.add_typer(models_app, name="models")
+app.add_typer(backtest_app, name="backtest")
 
 
 def _parse_season_range(value: str) -> list[int]:
@@ -98,6 +100,24 @@ def evaluate(
         end_season=end_season,
     )
     typer.echo(f"Wrote evaluation report: {report}")
+
+
+@backtest_app.command("walk-forward")
+def walk_forward_backtest(
+    model: Annotated[str, typer.Option(help="Model family: logistic or histgb")] = "logistic",
+    start_season: Annotated[int, typer.Option(help="First validation season")] = 2018,
+    end_season: Annotated[int, typer.Option(help="Last validation season")] = 2025,
+    root: Annotated[Path | None, typer.Option(help="Project root override")] = None,
+) -> None:
+    from nflprediction.evaluation.backtest import run_walk_forward_backtest
+
+    report = run_walk_forward_backtest(
+        paths=project_paths(root),
+        model_name=model,
+        start_season=start_season,
+        end_season=end_season,
+    )
+    typer.echo(f"Wrote backtest report: {report}")
 
 
 if __name__ == "__main__":
