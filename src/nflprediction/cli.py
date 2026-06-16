@@ -13,11 +13,13 @@ features_app = typer.Typer(help="Feature generation commands.")
 models_app = typer.Typer(help="Model training commands.")
 backtest_app = typer.Typer(help="Backtesting commands.")
 player_stats_app = typer.Typer(help="Player stat projection commands.")
+markets_app = typer.Typer(help="Market data commands.")
 app.add_typer(data_app, name="data")
 app.add_typer(features_app, name="features")
 app.add_typer(models_app, name="models")
 app.add_typer(backtest_app, name="backtest")
 app.add_typer(player_stats_app, name="player-stats")
+app.add_typer(markets_app, name="markets")
 
 
 def _parse_season_range(value: str) -> list[int]:
@@ -148,6 +150,54 @@ def backtest_player_receiving_stats(
         end_season=end_season,
     )
     typer.echo(f"Wrote player stat report: {report}")
+
+
+@markets_app.command("normalize-props")
+def normalize_prop_market_data(
+    input_path: Annotated[
+        Path,
+        typer.Option(help="CSV or parquet prop market export"),
+    ],
+    output_name: Annotated[str, typer.Option(help="Output file name")] = "prop_markets.parquet",
+    root: Annotated[Path | None, typer.Option(help="Project root override")] = None,
+) -> None:
+    from nflprediction.market import normalize_prop_markets
+
+    output = normalize_prop_markets(
+        paths=project_paths(root),
+        input_path=input_path,
+        output_name=output_name,
+    )
+    typer.echo(f"Wrote normalized prop markets: {output}")
+
+
+@markets_app.command("evaluate-receiving")
+def evaluate_receiving_prop_market_data(
+    predictions_report: Annotated[
+        Path,
+        typer.Option(help="Player receiving prediction report directory"),
+    ],
+    markets_path: Annotated[
+        Path | None,
+        typer.Option(help="Normalized prop markets path"),
+    ] = None,
+    edge_threshold: Annotated[float, typer.Option(help="Minimum betting edge")] = 0.02,
+    selected_book: Annotated[
+        str | None,
+        typer.Option(help="Sportsbook filter"),
+    ] = None,
+    root: Annotated[Path | None, typer.Option(help="Project root override")] = None,
+) -> None:
+    from nflprediction.evaluation.prop_markets import evaluate_receiving_prop_markets
+
+    report = evaluate_receiving_prop_markets(
+        paths=project_paths(root),
+        predictions_report=predictions_report,
+        markets_path=markets_path,
+        edge_threshold=edge_threshold,
+        selected_book=selected_book,
+    )
+    typer.echo(f"Wrote receiving prop evaluation: {report}")
 
 
 if __name__ == "__main__":
